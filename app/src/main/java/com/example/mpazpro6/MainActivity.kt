@@ -18,8 +18,13 @@ import androidx.navigation.compose.rememberNavController
 
 class MainActivity : ComponentActivity() {
 
+    private lateinit var baseDatosHelper : BaseDatosHelper
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        baseDatosHelper = BaseDatosHelper(this)
+        baseDatosHelper.writableDatabase
+        baseDatosHelper.crearUsuariosDemo()
         enableEdgeToEdge()
 
         setContent {
@@ -58,6 +63,13 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onDestroy() {
+        baseDatosHelper.close()
+        super.onDestroy()
+    }
+
+
 }
 
 @Composable
