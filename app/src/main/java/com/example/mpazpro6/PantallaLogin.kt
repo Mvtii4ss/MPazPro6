@@ -1,0 +1,93 @@
+package com.example.mpazpro6
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+
+@Composable
+fun PantallaLogin(onVolver: () -> Unit) {
+    var usuario by remember { mutableStateOf("") }
+    var contrasena by remember { mutableStateOf("") }
+    var mostrarContrasena by remember { mutableStateOf(false) }
+
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+
+    ) {
+        Text(text = "Inicio de sesión")
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        OutlinedTextField(
+            value = usuario,
+            onValueChange = {usuario = it},
+            label = { Text("Usuario") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        OutlinedTextField(
+            value = contrasena,
+            onValueChange = {contrasena = it},
+            label = { Text("Contraseña") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            visualTransformation = if (mostrarContrasena){
+                VisualTransformation.None
+            } else {
+                PasswordVisualTransformation()
+            }
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(verticalAlignment =  Alignment.CenterVertically) {
+            Checkbox(
+                checked = mostrarContrasena,
+                onCheckedChange = {mostrarContrasena = it}
+            )
+
+            Text("Mostrar Contraseña")
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Button(
+            onClick = { },
+            enabled = false,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Iniciar Sesion")
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Button(onClick = onVolver) {
+            Text("Volver")
+        }
+
+    }
+
+}
