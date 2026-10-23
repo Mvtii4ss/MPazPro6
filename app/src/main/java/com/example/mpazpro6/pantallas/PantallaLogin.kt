@@ -1,4 +1,4 @@
-package com.example.mpazpro6
+package com.example.mpazpro6.pantallas
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +22,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 
 @Composable
-fun PantallaLogin(onVolver: () -> Unit) {
+fun PantallaLogin(
+    onVolver: () -> Unit,
+    onIrARegistro: () -> Unit
+) {
     var usuario by remember { mutableStateOf("") }
     var contrasena by remember { mutableStateOf("") }
     var mostrarContrasena by remember { mutableStateOf(false) }
@@ -80,6 +84,15 @@ fun PantallaLogin(onVolver: () -> Unit) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Iniciar Sesion")
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        OutlinedButton(
+            onClick = onIrARegistro,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Crear Cuenta")
         }
 
         Spacer(modifier = Modifier.height(24.dp))

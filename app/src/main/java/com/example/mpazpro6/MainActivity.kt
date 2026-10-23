@@ -15,6 +15,10 @@ import com.example.mpazpro6.ui.theme.MPazPro6Theme
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.mpazpro6.db.BaseDatosHelper
+import com.example.mpazpro6.pantallas.PantallaLogin
+import android.widget.Toast
+import com.example.mpazpro6.pantallas.pantallaRegistro
 
 class MainActivity : ComponentActivity() {
 
@@ -48,13 +52,37 @@ class MainActivity : ComponentActivity() {
                         }
 
                         composable("login"){
-                            PantallaLogin (
+                            PantallaLogin(
                                 onVolver = {
                                     navController.popBackStack()
+                                },
+                                onIrARegistro = {
+                                    navController.navigate("registro")
                                 }
                             )
 
 
+                        }
+
+                        composable("registro") {
+                            pantallaRegistro(
+                                onVolver = {
+                                    navController.popBackStack()
+                                },
+                                onRegistrar = { usuario, contrasena ->
+                                    baseDatosHelper.registrarUsuario(usuario, contrasena)
+
+                                },
+                                onRegistroExitoso = {
+                                    Toast.makeText(
+                                        this@MainActivity,
+                                        "Cuenta creada correctamente",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+
+                                    navController.popBackStack()
+                                }
+                            )
                         }
 
                     }
