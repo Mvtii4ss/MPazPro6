@@ -13,6 +13,19 @@ fun PantallaAutorizarUnidades(onVolver: () -> Unit) {
 
     var asignatura by remember { mutableStateOf("Matemática") }
     var mensaje by remember { mutableStateOf("") }
+    val unidad = when (asignatura) {
+        "Matemática" -> "Operaciones matemáticas"
+        "Lenguaje y Comunicación" -> "Comprensión lectora"
+        "Ciencias Naturales" -> "La fotosíntesis"
+        else -> "Organización política de Chile"
+    }
+
+    val codigoOA = when (asignatura) {
+        "Matemática" -> "MA06 OA 02"
+        "Lenguaje y Comunicación" -> "LE06 OA 06"
+        "Ciencias Naturales" -> "CN06 OA 01"
+        else -> "HI06 OA 15"
+    }
 
     val asignaturas = listOf(
         "Matemática",
@@ -53,13 +66,32 @@ fun PantallaAutorizarUnidades(onVolver: () -> Unit) {
             }
         }
 
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
+
+        Card(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Unidad pendiente de revisión",
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                HorizontalDivider()
+
                 Text("Asignatura: $asignatura")
-                Text("Unidad: Pendiente de autorización")
-                Text("Estado: En revisión")
+                Text("Unidad: $unidad")
+                Text("Objetivo de aprendizaje: $codigoOA")
+
+                Text(
+                    text = "Estado: En revisión",
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
         }
+
 
         Button(
             onClick = {
@@ -70,9 +102,22 @@ fun PantallaAutorizarUnidades(onVolver: () -> Unit) {
             Text("Autorizar unidad")
         }
 
+
         if (mensaje.isNotEmpty()) {
-            Text(mensaje)
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = mensaje,
+                    modifier = Modifier.padding(16.dp),
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            }
         }
+
 
         OutlinedButton(
             onClick = onVolver,

@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.mpazpro6.validaciones.ValidacionContenido
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -19,6 +20,9 @@ fun PantallaAsignarContenidos(onVolver: () -> Unit) {
     var titulo by remember { mutableStateOf("") }
     var descripcion by remember { mutableStateOf("") }
     var mensaje by remember { mutableStateOf("") }
+    var errorObjetivo by remember { mutableStateOf<String?>(null) }
+    var errorTitulo by remember { mutableStateOf<String?>(null) }
+    var errorDescripcion by remember { mutableStateOf<String?>(null) }
 
     val asignaturas = listOf(
         "Matemática",
@@ -79,44 +83,89 @@ fun PantallaAsignarContenidos(onVolver: () -> Unit) {
             }
         }
 
+
         OutlinedTextField(
             value = objetivo,
-            onValueChange = { objetivo = it },
+            onValueChange = {
+                objetivo = it
+                errorObjetivo = null
+                mensaje = ""
+            },
             label = { Text("Objetivo de aprendizaje (OA)") },
-            modifier = Modifier.fillMaxWidth()
+            isError = errorObjetivo != null,
+            supportingText = {
+                errorObjetivo?.let { Text(it) }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
         )
+
+
 
         OutlinedTextField(
             value = titulo,
-            onValueChange = { titulo = it },
+            onValueChange = {
+                titulo = it
+                errorTitulo = null
+                mensaje = ""
+            },
             label = { Text("Título del contenido o actividad") },
-            modifier = Modifier.fillMaxWidth()
+            isError = errorTitulo != null,
+            supportingText = {
+                errorTitulo?.let { Text(it) }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
         )
+
+
 
         OutlinedTextField(
             value = descripcion,
-            onValueChange = { descripcion = it },
+            onValueChange = {
+                descripcion = it
+                errorDescripcion = null
+                mensaje = ""
+            },
             label = { Text("Descripción e instrucciones") },
+            isError = errorDescripcion != null,
+            supportingText = {
+                errorDescripcion?.let { Text(it) }
+            },
             minLines = 3,
             modifier = Modifier.fillMaxWidth()
         )
 
+
+
         Button(
             onClick = {
-                mensaje = if (
-                    objetivo.isBlank() ||
-                    titulo.isBlank() ||
-                    descripcion.isBlank()
+                mensaje = ""
+
+                errorObjetivo =
+                    ValidacionContenido.validarObjetivo(objetivo)
+
+                errorTitulo =
+                    ValidacionContenido.validarTitulo(titulo)
+
+                errorDescripcion =
+                    ValidacionContenido.validarDescripcion(descripcion)
+
+                if (
+                    errorObjetivo != null ||
+                    errorTitulo != null ||
+                    errorDescripcion != null
                 ) {
-                    "Completa todos los campos"
-                } else {
-                    "Para una futura actualización"
+                    return@Button
                 }
+
+                mensaje = "Para una futura actualización"
             },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Guardar contenido")
         }
+
 
         if (mensaje.isNotEmpty()) {
             Text(mensaje)
