@@ -35,6 +35,10 @@ import com.example.mpazpro6.pantallas.docente.PantallaInformes
 import com.example.mpazpro6.pantallas.utp.PantallaUTP
 import com.example.mpazpro6.pantallas.utp.PantallaRevisarContenidos
 import com.example.mpazpro6.pantallas.utp.PantallaAutorizarUnidades
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+
 
 class MainActivity : ComponentActivity() {
 
@@ -53,14 +57,27 @@ class MainActivity : ComponentActivity() {
             MPazPro6Theme {
                 val navController = rememberNavController()
 
-                val rolGuardado = sesionHelper.obtenerRol()
-                val usuarioGuardado = sesionHelper.obtenerUsuario()
 
-                val destinoInicial = if (
+                val usuarioGuardado = sesionHelper.obtenerUsuario()
+                val rolGuardado = sesionHelper.obtenerRol()
+
+                val rolReal = if (usuarioGuardado != null) {
+                    baseDatosHelper.obtenerRolUsuario(usuarioGuardado)
+                } else {
+                    null
+                }
+
+                val sesionValida =
                     usuarioGuardado != null &&
-                    rolGuardado in listOf("Estudiante", "Docente", "UTP")
-                ) {
-                    when (rolGuardado) {
+                            rolGuardado != null &&
+                            rolGuardado == rolReal
+
+                if (!sesionValida && usuarioGuardado != null) {
+                    sesionHelper.cerrarSesion()
+                }
+
+                val destinoInicial = if (sesionValida) {
+                    when (rolReal) {
                         "Estudiante" -> "estudiante"
                         "Docente" -> "docente"
                         "UTP" -> "utp"
@@ -70,15 +87,34 @@ class MainActivity : ComponentActivity() {
                     "inicio"
                 }
 
+
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+
 
                     NavHost(
                         navController = navController,
                         startDestination = destinoInicial,
-                        modifier = Modifier.padding(innerPadding)
-                    ){
+                        modifier = Modifier.padding(innerPadding),
 
-                        composable("inicio"){
+                        enterTransition = {
+                            fadeIn(animationSpec = tween(350))
+                        },
+
+                        exitTransition = {
+                            fadeOut(animationSpec = tween(350))
+                        },
+
+                        popEnterTransition = {
+                            fadeIn(animationSpec = tween(350))
+                        },
+
+                        popExitTransition = {
+                            fadeOut(animationSpec = tween(350))
+                        }
+                    ) {
+
+
+                    composable("inicio"){
                             PantallaInicio(
                                 onComenzar = {
                                     navController.navigate("login")
@@ -167,10 +203,11 @@ class MainActivity : ComponentActivity() {
                                     navController.navigate("resultados")
                                 },
                                 onCerrarSesion = {
+                                    sesionHelper.cerrarSesion()
+
                                     navController.navigate("login") {
-                                        sesionHelper.cerrarSesion()
-                                        popUpTo("inicio") {
-                                            inclusive = false
+                                        popUpTo("estudiante") {
+                                            inclusive = true
                                         }
                                         launchSingleTop = true
                                     }

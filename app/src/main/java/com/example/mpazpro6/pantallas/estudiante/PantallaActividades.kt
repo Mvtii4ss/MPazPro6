@@ -5,12 +5,24 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 
 @Composable
 fun PantallaActividades(
     asignatura: String,
     onVolver: () -> Unit
 ) {
+    val vibracion = LocalHapticFeedback.current
+
+
+    val codigoOA = when (asignatura) {
+        "Matemática" -> "MA06 OA 02"
+        "Lenguaje y Comunicación" -> "LE06 OA 06"
+        "Ciencias Naturales" -> "CN06 OA 01"
+        else -> "HI06 OA 15"
+    }
+
 
     var respuestaSeleccionada by remember {
         mutableStateOf("")
@@ -31,9 +43,16 @@ fun PantallaActividades(
 
         Text("Actividad de práctica")
 
+        Text(
+            text = "Objetivo de aprendizaje: $codigoOA",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
+
 
         val pregunta: String
         val alternativas: List<String>
+
 
         when (asignatura) {
             "Matemática" -> {
@@ -42,20 +61,40 @@ fun PantallaActividades(
             }
 
             "Lenguaje y Comunicación" -> {
-                pregunta = "¿Cuál de estas palabras es un adjetivo?"
-                alternativas = listOf("Correr", "Hermoso", "Mesa", "Saltar")
+                pregunta = "María salió con paraguas porque el cielo estaba oscuro. ¿Qué podemos inferir?"
+                alternativas = listOf(
+                    "Hacía mucho calor",
+                    "Probablemente llovería",
+                    "María iba a nadar",
+                    "Era de noche"
+                )
             }
+
+
 
             "Ciencias Naturales" -> {
-                pregunta = "¿Qué órgano bombea la sangre?"
-                alternativas = listOf("Pulmón", "Cerebro", "Corazón", "Estómago")
+                pregunta = "¿Qué necesitan las plantas para realizar la fotosíntesis?"
+                alternativas = listOf(
+                    "Luz solar, agua y dióxido de carbono",
+                    "Solamente tierra",
+                    "Oxígeno y alimentos sólidos",
+                    "Solamente agua"
+                )
             }
 
+
+
             else -> {
-                pregunta = "¿Cuál es la capital de Chile?"
-                alternativas = listOf("Valparaíso", "Concepción", "Santiago", "Temuco")
+                pregunta = "¿Qué poder del Estado participa en la elaboración de las leyes?"
+                alternativas = listOf(
+                    "Poder Judicial",
+                    "Poder Legislativo",
+                    "Poder Ejecutivo",
+                    "Ninguno"
+                )
             }
         }
+
 
         Text(pregunta)
 
@@ -67,6 +106,10 @@ fun PantallaActividades(
                     selected = respuestaSeleccionada == alternativa,
                     onClick = {
                         respuestaSeleccionada = alternativa
+
+                        vibracion.performHapticFeedback(
+                            HapticFeedbackType.LongPress
+                        )
                     }
                 )
 

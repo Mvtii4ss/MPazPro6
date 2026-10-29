@@ -8,6 +8,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.mpazpro6.validaciones.ValidacionIntentos
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 
 @Composable
 fun PantallaConfigurarIntentos(onVolver: () -> Unit) {
@@ -15,6 +18,7 @@ fun PantallaConfigurarIntentos(onVolver: () -> Unit) {
     var asignatura by remember { mutableStateOf("Matemática") }
     var intentos by remember { mutableStateOf("2") }
     var mensaje by remember { mutableStateOf("") }
+    var errorIntentos by remember { mutableStateOf<String?>(null) }
 
     val asignaturas = listOf(
         "Matemática",
@@ -51,32 +55,50 @@ fun PantallaConfigurarIntentos(onVolver: () -> Unit) {
             }
         }
 
+
         OutlinedTextField(
             value = intentos,
             onValueChange = { valor ->
                 if (valor.all { it.isDigit() }) {
                     intentos = valor
+                    errorIntentos = null
+                    mensaje = ""
                 }
             },
             label = { Text("Máximo de intentos") },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number
+            ),
+            isError = errorIntentos != null,
+            supportingText = {
+                errorIntentos?.let { error ->
+                    Text(
+                        text = error,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
 
+
+
         Button(
             onClick = {
-                val cantidad = intentos.toIntOrNull()
+                errorIntentos = ValidacionIntentos.validar(intentos)
 
-                mensaje = if (cantidad == null || cantidad < 1) {
-                    "Ingresa una cantidad válida de intentos"
+                if (errorIntentos == null) {
+                    mensaje = "Para una futura actualización"
                 } else {
-                    "Para una futura actualización"
+                    mensaje = ""
                 }
             },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Guardar configuración")
         }
+
 
         if (mensaje.isNotEmpty()) {
             Text(mensaje)

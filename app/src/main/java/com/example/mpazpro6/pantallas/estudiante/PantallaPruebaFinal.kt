@@ -14,50 +14,81 @@ fun PantallaPruebaFinal(
     onVolver: () -> Unit
 ) {
 
+
     val preguntas = when (asignatura) {
+
         "Matemática" -> listOf(
-            "¿Cuánto es 12 × 5?" to listOf("50", "60", "70", "65"),
-            "¿Cuánto es 144 ÷ 12?" to listOf("10", "11", "12", "14"),
-            "¿Cuál es el 50% de 80?" to listOf("20", "30", "40", "50")
+            "¿Cuánto es 12 × 5?" to listOf(
+                "50", "60", "70", "65"
+            ),
+            "¿Cuánto es 144 ÷ 12?" to listOf(
+                "10", "11", "12", "14"
+            ),
+            "Si repartimos 48 lápices entre 6 estudiantes, ¿cuántos recibe cada uno?" to listOf(
+                "6", "7", "8", "9"
+            )
         )
 
         "Lenguaje y Comunicación" -> listOf(
-            "¿Qué es un sustantivo?" to listOf(
-                "Una acción", "Una cualidad",
-                "Una palabra que nombra", "Una conexión"
+            "Pedro salió con paraguas porque el cielo estaba oscuro. ¿Qué podemos inferir?" to listOf(
+                "Hacía calor",
+                "Probablemente llovería",
+                "Pedro iba a nadar",
+                "Era de noche"
             ),
-            "¿Cuál es un verbo?" to listOf(
-                "Mesa", "Correr", "Azul", "Grande"
+            "Ana estudió durante toda la tarde y obtuvo una buena nota. ¿Qué podemos concluir?" to listOf(
+                "No estudió",
+                "Su esfuerzo ayudó a su resultado",
+                "Olvidó la prueba",
+                "Estaba enferma"
             ),
-            "¿Qué signo cierra una pregunta?" to listOf(
-                ".", "!", "?", ","
+            "¿Qué significa inferir información de un texto?" to listOf(
+                "Copiar palabras",
+                "Leer solamente el título",
+                "Deducir información utilizando pistas",
+                "Contar las páginas"
             )
         )
+
 
         "Ciencias Naturales" -> listOf(
-            "¿Qué órgano bombea la sangre?" to listOf(
-                "Pulmón", "Corazón", "Hígado", "Riñón"
+            "¿Qué energía utilizan las plantas para realizar la fotosíntesis?" to listOf(
+                "Energía eléctrica",
+                "Energía de la luz solar",
+                "Energía del viento",
+                "Energía del sonido"
             ),
-            "¿Qué necesitan las plantas para la fotosíntesis?" to listOf(
-                "Luz solar", "Plástico", "Arena", "Metal"
+            "¿Qué gas absorben las plantas durante la fotosíntesis?" to listOf(
+                "Oxígeno",
+                "Nitrógeno",
+                "Dióxido de carbono",
+                "Helio"
             ),
-            "¿En qué estado está el hielo?" to listOf(
-                "Líquido", "Gaseoso", "Sólido", "Plasma"
+            "¿Qué gas liberan las plantas durante la fotosíntesis?" to listOf(
+                "Dióxido de carbono",
+                "Nitrógeno",
+                "Oxígeno",
+                "Hidrógeno"
             )
         )
 
+
         else -> listOf(
-            "¿Cuál es la capital de Chile?" to listOf(
-                "Temuco", "Santiago", "Valparaíso", "Concepción"
+            "¿Qué poder del Estado participa en la elaboración de las leyes?" to listOf(
+                "Judicial", "Legislativo", "Ejecutivo", "Municipal"
             ),
-            "¿Qué océano limita con Chile?" to listOf(
-                "Atlántico", "Índico", "Pacífico", "Ártico"
+            "¿Cuál es una función del Poder Judicial?" to listOf(
+                "Administrar justicia",
+                "Organizar campeonatos",
+                "Imprimir libros",
+                "Dirigir empresas"
             ),
-            "¿Cuál es un poder del Estado?" to listOf(
-                "Legislativo", "Comercial", "Deportivo", "Escolar"
+            "¿Qué poder del Estado encabeza el Presidente de la República?" to listOf(
+                "Legislativo", "Judicial", "Ejecutivo", "Electoral"
             )
         )
     }
+
 
     val respuestas = remember(asignatura) {
         mutableStateListOf("", "", "")

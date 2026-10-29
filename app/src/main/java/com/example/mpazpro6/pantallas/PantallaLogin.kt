@@ -20,6 +20,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import com.example.mpazpro6.validaciones.ValidacionLogin
 
 @Composable
 fun PantallaLogin(
@@ -33,6 +39,8 @@ fun PantallaLogin(
     var mostrarContrasena by remember { mutableStateOf(false) }
     var mensajeError by remember { mutableStateOf("") }
     var recordarSesion by remember { mutableStateOf(false) }
+    var errorUsuario by remember { mutableStateOf<String?>(null) }
+    var errorClave by remember { mutableStateOf<String?>(null) }
 
 
     Column(
@@ -49,17 +57,38 @@ fun PantallaLogin(
 
         OutlinedTextField(
             value = usuario,
-            onValueChange = {usuario = it},
+            onValueChange = {
+                usuario = it
+                errorUsuario = null
+            },
             label = { Text("Usuario") },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            singleLine = true,
+            isError = errorUsuario != null,
+            supportingText = {
+                errorUsuario?.let { mensaje ->
+                    Text(
+                        text = mensaje,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Filled.AccountCircle,
+                    contentDescription = "Usuario"
+                )
+            },
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
         OutlinedTextField(
             value = contrasena,
-            onValueChange = {contrasena = it},
+            onValueChange = {
+                contrasena = it
+                errorClave = null
+            },
             label = { Text("Contraseña") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
@@ -67,7 +96,22 @@ fun PantallaLogin(
                 VisualTransformation.None
             } else {
                 PasswordVisualTransformation()
-            }
+            },
+            isError = errorClave != null,
+            supportingText = {
+                errorClave?.let { mensaje ->
+                    Text(
+                        text = mensaje,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Filled.Lock,
+                    contentDescription = "Contraseña"
+                )
+            },
         )
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -98,26 +142,31 @@ fun PantallaLogin(
 
 
 
+
         Button(
             onClick = {
-                if (usuario.isBlank() || contrasena.isBlank()) {
-                    mensajeError = "Completa todos los campos"
+                mensajeError = ""
+                errorUsuario = ValidacionLogin.validarUsuario(usuario)
+                errorClave = ValidacionLogin.validarClave(contrasena)
+
+                if (errorUsuario != null || errorClave != null) {
+                    return@Button
+                }
+
+                val rol = onIniciarSesion(usuario, contrasena)
+
+                if (rol != null) {
+                    mensajeError = ""
+                    onAccesoCorrecto(usuario.trim(), rol, recordarSesion)
                 } else {
-
-                    val rol = onIniciarSesion(usuario, contrasena)
-
-                    if (rol != null) {
-                        mensajeError = ""
-                        onAccesoCorrecto(usuario.trim(), rol, recordarSesion)
-                    } else {
-                        mensajeError = "Usuario o contraseña incorrectos"
-                    }
+                    mensajeError = "Usuario o contraseña incorrectos"
                 }
             },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Iniciar sesión")
         }
+
 
         if (mensajeError.isNotEmpty()) {
             Text(text = mensajeError)

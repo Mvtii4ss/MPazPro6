@@ -79,7 +79,7 @@ class BaseDatosHelper(context: Context) :
             SQLiteDatabase.CONFLICT_IGNORE
         )
 
-        return resultado != 1L
+        return resultado != -1L
     }
 
 
@@ -110,6 +110,21 @@ class BaseDatosHelper(context: Context) :
         return null
     }
 
+
+    fun obtenerRolUsuario(usuario: String): String? {
+        val db = readableDatabase
+
+        db.rawQuery(
+            "SELECT rol FROM usuarios WHERE usuario = ?",
+            arrayOf(usuario.trim())
+        ).use { cursor ->
+            return if (cursor.moveToFirst()) {
+                cursor.getString(0)
+            } else {
+                null
+            }
+        }
+    }
 
 
 
