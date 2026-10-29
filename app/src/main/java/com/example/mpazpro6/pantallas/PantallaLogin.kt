@@ -24,11 +24,15 @@ import androidx.compose.ui.text.input.VisualTransformation
 @Composable
 fun PantallaLogin(
     onVolver: () -> Unit,
-    onIrARegistro: () -> Unit
+    onIrARegistro: () -> Unit,
+    onIniciarSesion: (String, String) -> String?,
+    onAccesoCorrecto: (String, String, Boolean) -> Unit
 ) {
     var usuario by remember { mutableStateOf("") }
     var contrasena by remember { mutableStateOf("") }
     var mostrarContrasena by remember { mutableStateOf(false) }
+    var mensajeError by remember { mutableStateOf("") }
+    var recordarSesion by remember { mutableStateOf(false) }
 
 
     Column(
@@ -78,13 +82,47 @@ fun PantallaLogin(
 
         Spacer(modifier = Modifier.height(24.dp))
 
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = recordarSesion,
+                onCheckedChange = { recordarSesion = it }
+            )
+
+            Text("Mantener sesión iniciada")
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+
+
         Button(
-            onClick = { },
-            enabled = false,
+            onClick = {
+                if (usuario.isBlank() || contrasena.isBlank()) {
+                    mensajeError = "Completa todos los campos"
+                } else {
+
+                    val rol = onIniciarSesion(usuario, contrasena)
+
+                    if (rol != null) {
+                        mensajeError = ""
+                        onAccesoCorrecto(usuario.trim(), rol, recordarSesion)
+                    } else {
+                        mensajeError = "Usuario o contraseña incorrectos"
+                    }
+                }
+            },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Iniciar Sesion")
+            Text("Iniciar sesión")
         }
+
+        if (mensajeError.isNotEmpty()) {
+            Text(text = mensajeError)
+        }
+
 
         Spacer(modifier = Modifier.height(16.dp))
 

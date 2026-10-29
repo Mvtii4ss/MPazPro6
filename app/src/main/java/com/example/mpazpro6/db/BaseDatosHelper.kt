@@ -23,31 +23,26 @@ class BaseDatosHelper(context: Context) :
         db.execSQL(crearTablaUsuarios)
     }
 
-    fun crearUsuariosDemo(){
+
+    fun crearUsuariosDemo() {
+
         val db = writableDatabase
+
         val usuarios = listOf(
-            Triple(
-                "estudiante1",
-                "UFFJ8zzW2zZwx768NEofhg==:vOl8VYwI3MjtOsPczfK+/IppN3M/pAlSOI5lZHbQLpM=",
-                "Estudiante"
-            ),
-            Triple(
-                "profesor1",
-                "aEutnBRcFUfzHmP4Qzu+Lg==:5h5p+5eRNfELkZHrM2A+Q/xNexUVHU5i/iI0ww7HhMU=",
-                "Docente"
-            ),
-            Triple(
-                "utp1",
-                "pIvh9wAEPFm/3KNnwPizbg==:7OIJbv1trJQZIUy3ue5qVV1yVY8HVc6hkhCi0OVYnpI=",
-                "UTP"
-            )
+            Triple("estudiante1", "Alumno2026!", "Estudiante"),
+            Triple("profesor1", "Profe2026!", "Docente"),
+            Triple("utp1", "Utp2026!", "UTP")
         )
 
-        for ((usuario, claveHash, rol) in usuarios) {
+        for ((usuario, contrasena, rol) in usuarios) {
+
             val valores = ContentValues()
 
             valores.put("usuario", usuario)
-            valores.put("clave_hash", claveHash)
+            valores.put(
+                "clave_hash",
+                SeguridadClave.generarHash(contrasena)
+            )
             valores.put("rol", rol)
 
             db.insertWithOnConflict(
@@ -56,17 +51,9 @@ class BaseDatosHelper(context: Context) :
                 valores,
                 SQLiteDatabase.CONFLICT_IGNORE
             )
-
-            db.update(
-                "usuarios",
-                valores,
-                "usuario = ? AND clave_hash = ?",
-                arrayOf(usuario, "SIN_CONFIGURAR")
-            )
-
         }
-
     }
+
 
 
     fun registrarUsuario(
@@ -94,6 +81,37 @@ class BaseDatosHelper(context: Context) :
 
         return resultado != 1L
     }
+
+
+    fun autenticarUsuario(
+        usuario: String,
+        contrasena: String
+    ): String? {
+
+        val db = readableDatabase
+
+        val cursor = db.rawQuery(
+            "SELECT clave_hash, rol FROM usuarios WHERE usuario = ?",
+            arrayOf(usuario.trim())
+        )
+
+        cursor.use {
+            if (it.moveToFirst()) {
+
+                val hashGuardado = it.getString(0)
+                val rol = it.getString(1)
+
+                if (SeguridadClave.verificar(contrasena, hashGuardado)) {
+                    return rol
+                }
+            }
+        }
+
+        return null
+    }
+
+
+
 
 
     override fun onUpgrade(
