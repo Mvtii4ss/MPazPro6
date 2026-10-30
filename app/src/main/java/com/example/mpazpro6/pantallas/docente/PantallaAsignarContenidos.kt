@@ -9,6 +9,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.mpazpro6.validaciones.ValidacionContenido
+import com.example.mpazpro6.componentes.MensajeInformativo
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,6 +48,40 @@ fun PantallaAsignarContenidos(onVolver: () -> Unit) {
             text = "Asignar contenidos y actividades",
             style = MaterialTheme.typography.headlineMedium
         )
+
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = Color(0xFFE5F5ED)
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.MenuBook,
+                    contentDescription = null,
+                    tint = Color(0xFF21643F),
+                    modifier = Modifier.size(36.dp)
+                )
+
+                Text(
+                    text = "Gestión de contenidos",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Color(0xFF21643F)
+                )
+
+                Text(
+                    text = "Selecciona la asignatura, indica el objetivo de aprendizaje y prepara una actividad para tus estudiantes.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFF21643F)
+                )
+            }
+        }
+
 
         Text("Selecciona una asignatura:")
 
@@ -167,9 +206,7 @@ fun PantallaAsignarContenidos(onVolver: () -> Unit) {
         }
 
 
-        if (mensaje.isNotEmpty()) {
-            Text(mensaje)
-        }
+        MensajeInformativo(mensaje)
 
         OutlinedButton(onClick = onVolver) {
             Text("Volver al panel")

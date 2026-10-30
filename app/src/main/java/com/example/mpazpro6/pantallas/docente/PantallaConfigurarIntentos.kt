@@ -11,6 +11,11 @@ import androidx.compose.ui.unit.dp
 import com.example.mpazpro6.validaciones.ValidacionIntentos
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
+import com.example.mpazpro6.componentes.MensajeInformativo
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.ui.graphics.Color
 
 @Composable
 fun PantallaConfigurarIntentos(onVolver: () -> Unit) {
@@ -39,6 +44,40 @@ fun PantallaConfigurarIntentos(onVolver: () -> Unit) {
             text = "Configurar intentos",
             style = MaterialTheme.typography.headlineMedium
         )
+
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = Color(0xFFE5F5ED)
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Settings,
+                    contentDescription = null,
+                    tint = Color(0xFF21643F),
+                    modifier = Modifier.size(36.dp)
+                )
+
+                Text(
+                    text = "Configuración de evaluaciones",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Color(0xFF21643F)
+                )
+
+                Text(
+                    text = "Selecciona una asignatura y establece cuántas veces podrán intentar la evaluación los estudiantes.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFF21643F)
+                )
+            }
+        }
+
 
         Text("Selecciona la asignatura:")
 
@@ -100,9 +139,7 @@ fun PantallaConfigurarIntentos(onVolver: () -> Unit) {
         }
 
 
-        if (mensaje.isNotEmpty()) {
-            Text(mensaje)
-        }
+        MensajeInformativo(mensaje)
 
         OutlinedButton(onClick = onVolver) {
             Text("Volver al panel")
