@@ -1,4 +1,3 @@
-
 package com.example.mpazpro6.pantallas.docente
 
 import androidx.compose.foundation.layout.*
@@ -8,26 +7,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.mpazpro6.validaciones.ValidacionContenido
-import com.example.mpazpro6.componentes.MensajeInformativo
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.ui.graphics.Color
+import com.example.mpazpro6.modelo.NuevoContenido
+import com.example.mpazpro6.repositorio.MpazRepository
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaAsignarContenidos(onVolver: () -> Unit) {
 
-    var asignatura by remember { mutableStateOf("Matemática") }
-    var menuExpandido by remember { mutableStateOf(false) }
-    var objetivo by remember { mutableStateOf("") }
-    var titulo by remember { mutableStateOf("") }
-    var descripcion by remember { mutableStateOf("") }
-    var mensaje by remember { mutableStateOf("") }
-    var errorObjetivo by remember { mutableStateOf<String?>(null) }
-    var errorTitulo by remember { mutableStateOf<String?>(null) }
-    var errorDescripcion by remember { mutableStateOf<String?>(null) }
+    val repositorio = remember { MpazRepository() }
+    val scope = rememberCoroutineScope()
 
     val asignaturas = listOf(
         "Matemática",
@@ -36,81 +25,81 @@ fun PantallaAsignarContenidos(onVolver: () -> Unit) {
         "Historia, Geografía y Ciencias Sociales"
     )
 
+    var asignatura by remember { mutableStateOf(asignaturas.first()) }
+    var menuExpandido by remember { mutableStateOf(false) }
+
+    var objetivo by remember { mutableStateOf("") }
+    var titulo by remember { mutableStateOf("") }
+    var descripcion by remember { mutableStateOf("") }
+    var pregunta by remember { mutableStateOf("") }
+
+    var alternativaA by remember { mutableStateOf("") }
+    var alternativaB by remember { mutableStateOf("") }
+    var alternativaC by remember { mutableStateOf("") }
+    var alternativaD by remember { mutableStateOf("") }
+
+    var respuestaCorrecta by remember { mutableStateOf("A") }
+
+    var mensaje by remember { mutableStateOf("") }
+    var guardando by remember { mutableStateOf(false) }
+    var exito by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
 
         Text(
-            text = "Asignar contenidos y actividades",
+            "Crear contenido",
             style = MaterialTheme.typography.headlineMedium
         )
 
-
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color(0xFFE5F5ED)
+                containerColor =
+                    MaterialTheme.colorScheme.primaryContainer
             )
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Filled.MenuBook,
-                    contentDescription = null,
-                    tint = Color(0xFF21643F),
-                    modifier = Modifier.size(36.dp)
+
+                Text(
+                    "Gestión de contenidos",
+                    style = MaterialTheme.typography.titleLarge
                 )
 
                 Text(
-                    text = "Gestión de contenidos",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Color(0xFF21643F)
-                )
-
-                Text(
-                    text = "Selecciona la asignatura, indica el objetivo de aprendizaje y prepara una actividad para tus estudiantes.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF21643F)
+                    "Crea material educativo y envíalo a UTP para su autorización."
                 )
             }
         }
 
+        Text("Asignatura")
 
-        Text("Selecciona una asignatura:")
+        Box {
 
-        ExposedDropdownMenuBox(
-            expanded = menuExpandido,
-            onExpandedChange = { menuExpandido = it }
-        ) {
-            OutlinedTextField(
-                value = asignatura,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Asignatura") },
-                trailingIcon = {
-                    ExposedDropdownMenuDefaults.TrailingIcon(
-                        expanded = menuExpandido
-                    )
-                },
-                modifier = Modifier
-                    .menuAnchor(
-                        ExposedDropdownMenuAnchorType.PrimaryNotEditable
-                    )
-                    .fillMaxWidth()
-            )
-
-            ExposedDropdownMenu(
-                expanded = menuExpandido,
-                onDismissRequest = { menuExpandido = false }
+            OutlinedButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { menuExpandido = true }
             ) {
+                Text(asignatura)
+            }
+
+            DropdownMenu(
+                expanded = menuExpandido,
+                onDismissRequest = {
+                    menuExpandido = false
+                }
+            ) {
+
                 asignaturas.forEach { opcion ->
+
                     DropdownMenuItem(
                         text = { Text(opcion) },
                         onClick = {
@@ -122,93 +111,217 @@ fun PantallaAsignarContenidos(onVolver: () -> Unit) {
             }
         }
 
-
         OutlinedTextField(
             value = objetivo,
-            onValueChange = {
-                objetivo = it
-                errorObjetivo = null
-                mensaje = ""
-            },
-            label = { Text("Objetivo de aprendizaje (OA)") },
-            isError = errorObjetivo != null,
-            supportingText = {
-                errorObjetivo?.let { Text(it) }
-            },
+            onValueChange = { objetivo = it },
+            label = { Text("Objetivo de aprendizaje") },
+            placeholder = { Text("Ej: MA06 OA 02") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
-
-
 
         OutlinedTextField(
             value = titulo,
-            onValueChange = {
-                titulo = it
-                errorTitulo = null
-                mensaje = ""
-            },
-            label = { Text("Título del contenido o actividad") },
-            isError = errorTitulo != null,
-            supportingText = {
-                errorTitulo?.let { Text(it) }
-            },
+            onValueChange = { titulo = it },
+            label = { Text("Título del contenido") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
 
-
-
         OutlinedTextField(
             value = descripcion,
-            onValueChange = {
-                descripcion = it
-                errorDescripcion = null
-                mensaje = ""
-            },
-            label = { Text("Descripción e instrucciones") },
-            isError = errorDescripcion != null,
-            supportingText = {
-                errorDescripcion?.let { Text(it) }
-            },
-            minLines = 3,
+            onValueChange = { descripcion = it },
+            label = { Text("Descripción y explicación") },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 3
+        )
+
+        HorizontalDivider()
+
+        Text(
+            "Actividad de aprendizaje",
+            style = MaterialTheme.typography.titleLarge
+        )
+
+        OutlinedTextField(
+            value = pregunta,
+            onValueChange = { pregunta = it },
+            label = { Text("Pregunta") },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 2
+        )
+
+        OutlinedTextField(
+            value = alternativaA,
+            onValueChange = { alternativaA = it },
+            label = { Text("Alternativa A") },
             modifier = Modifier.fillMaxWidth()
         )
 
-
-
-        Button(
-            onClick = {
-                mensaje = ""
-
-                errorObjetivo =
-                    ValidacionContenido.validarObjetivo(objetivo)
-
-                errorTitulo =
-                    ValidacionContenido.validarTitulo(titulo)
-
-                errorDescripcion =
-                    ValidacionContenido.validarDescripcion(descripcion)
-
-                if (
-                    errorObjetivo != null ||
-                    errorTitulo != null ||
-                    errorDescripcion != null
-                ) {
-                    return@Button
-                }
-
-                mensaje = "Para una futura actualización"
-            },
+        OutlinedTextField(
+            value = alternativaB,
+            onValueChange = { alternativaB = it },
+            label = { Text("Alternativa B") },
             modifier = Modifier.fillMaxWidth()
+        )
+
+        OutlinedTextField(
+            value = alternativaC,
+            onValueChange = { alternativaC = it },
+            label = { Text("Alternativa C") },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        OutlinedTextField(
+            value = alternativaD,
+            onValueChange = { alternativaD = it },
+            label = { Text("Alternativa D") },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Text("Selecciona la respuesta correcta")
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            Text("Guardar contenido")
+
+            listOf("A", "B", "C", "D").forEach { letra ->
+
+                Column {
+
+                    RadioButton(
+                        selected = respuestaCorrecta == letra,
+                        onClick = {
+                            respuestaCorrecta = letra
+                        }
+                    )
+
+                    Text(
+                        letra,
+                        modifier = Modifier.padding(start = 18.dp)
+                    )
+                }
+            }
         }
 
+        if (mensaje.isNotBlank()) {
 
-        MensajeInformativo(mensaje)
+            Text(
+                text = mensaje,
+                color = if (exito)
+                    MaterialTheme.colorScheme.primary
+                else
+                    MaterialTheme.colorScheme.error
+            )
+        }
 
-        OutlinedButton(onClick = onVolver) {
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !guardando,
+            onClick = {
+
+                exito = false
+
+                val campos = listOf(
+                    objetivo,
+                    titulo,
+                    descripcion,
+                    pregunta,
+                    alternativaA,
+                    alternativaB,
+                    alternativaC,
+                    alternativaD
+                )
+
+                if (campos.any { it.isBlank() }) {
+
+                    mensaje = "Debes completar todos los campos."
+
+                } else if (
+                    objetivo.length > 255 ||
+                    titulo.length > 255 ||
+                    descripcion.length > 5000 ||
+                    pregunta.length > 1000 ||
+                    listOf(
+                        alternativaA,
+                        alternativaB,
+                        alternativaC,
+                        alternativaD
+                    ).any { it.length > 255 }
+                ) {
+
+                    mensaje = "Uno de los campos supera la longitud permitida."
+
+                } else {
+
+                    guardando = true
+                    mensaje = ""
+
+                    scope.launch {
+
+                        try {
+
+                            repositorio.crearContenido(
+                                NuevoContenido(
+                                    asignatura = asignatura,
+                                    objetivo = objetivo.trim(),
+                                    titulo = titulo.trim(),
+                                    descripcion = descripcion.trim(),
+                                    pregunta = pregunta.trim(),
+                                    alternativaA = alternativaA.trim(),
+                                    alternativaB = alternativaB.trim(),
+                                    alternativaC = alternativaC.trim(),
+                                    alternativaD = alternativaD.trim(),
+                                    respuestaCorrecta = respuestaCorrecta
+                                )
+                            )
+
+                            exito = true
+
+                            mensaje =
+                                "Contenido creado y enviado a UTP correctamente."
+
+                            objetivo = ""
+                            titulo = ""
+                            descripcion = ""
+                            pregunta = ""
+                            alternativaA = ""
+                            alternativaB = ""
+                            alternativaC = ""
+                            alternativaD = ""
+                            respuestaCorrecta = "A"
+
+                        } catch (e: CancellationException) {
+
+                            throw e
+
+                        } catch (e: Exception) {
+
+                            mensaje =
+                                "No se pudo guardar el contenido. Comprueba la conexión."
+
+                        } finally {
+
+                            guardando = false
+                        }
+                    }
+                }
+            }
+        ) {
+            Text(
+                if (guardando)
+                    "Guardando..."
+                else
+                    "Crear contenido"
+            )
+        }
+
+        OutlinedButton(
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !guardando,
+            onClick = onVolver
+        ) {
             Text("Volver al panel")
         }
     }

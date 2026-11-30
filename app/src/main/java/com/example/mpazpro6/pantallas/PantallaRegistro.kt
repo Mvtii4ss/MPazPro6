@@ -1,53 +1,152 @@
-
 package com.example.mpazpro6.pantallas
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.mpazpro6.validaciones.ValidacionRegistro
+import com.example.mpazpro6.viewmodel.mensajeDeError
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 @Composable
 fun pantallaRegistro(
     onVolver: () -> Unit,
-    onRegistrar: (String, String) -> Boolean,
+    onRegistrar: suspend (String, String) -> Unit,
     onRegistroExitoso: () -> Unit
 ) {
+
     var usuario by remember { mutableStateOf("") }
     var contrasena by remember { mutableStateOf("") }
     var confirmar by remember { mutableStateOf("") }
-    var mensaje by remember { mutableStateOf("") }
 
-    // Errores individuales de cada campo
+    var mostrarClave by remember { mutableStateOf(false) }
+    var mostrarConfirmar by remember { mutableStateOf(false) }
+
     var errorUsuario by remember { mutableStateOf<String?>(null) }
     var errorClave by remember { mutableStateOf<String?>(null) }
     var errorConfirmar by remember { mutableStateOf<String?>(null) }
 
+    var mensaje by remember { mutableStateOf("") }
+    var cargando by remember { mutableStateOf(false) }
+
+    val scope = rememberCoroutineScope()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .safeDrawingPadding()
+            .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.Center,
+            .padding(horizontal = 24.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
+        Row(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+
+            IconButton(
+                onClick = onVolver,
+                enabled = !cargando
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Volver"
+                )
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.primaryContainer
+        ) {
+
+            Box(
+                modifier = Modifier.size(80.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Filled.PersonAdd,
+                    contentDescription = null,
+                    modifier = Modifier.size(40.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
+
         Text(
-            text = "Crear cuenta",
+            "Crear cuenta",
             style = MaterialTheme.typography.headlineMedium
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(Modifier.height(6.dp))
 
-        // CAMPO USUARIO
+        Text(
+            "Comienza tu aventura de aprendizaje",
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(Modifier.height(24.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor =
+                    MaterialTheme.colorScheme.secondaryContainer
+            )
+        ) {
+
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+
+                Icon(
+                    Icons.Filled.School,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp)
+                )
+
+                Column {
+
+                    Text(
+                        "Cuenta de estudiante",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    Text(
+                        "Accede a contenidos, actividades y pruebas.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(22.dp))
+
         OutlinedTextField(
             value = usuario,
             onValueChange = {
@@ -59,83 +158,83 @@ fun pantallaRegistro(
             leadingIcon = {
                 Icon(
                     Icons.Filled.AccountCircle,
-                    contentDescription = "Usuario"
+                    contentDescription = null
                 )
             },
+            singleLine = true,
+            enabled = !cargando,
             isError = errorUsuario != null,
-            supportingText = {
-                errorUsuario?.let {
-                    Text(it)
-                }
+            supportingText = errorUsuario?.let { error ->
+                { Text(error) }
             },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
-        // CAMPO CONTRASEÑA
-        OutlinedTextField(
-            value = contrasena,
-            onValueChange = {
+        CampoClaveRegistro(
+            valor = contrasena,
+            etiqueta = "Contraseña",
+            visible = mostrarClave,
+            cambiarVisibilidad = {
+                mostrarClave = !mostrarClave
+            },
+            error = errorClave,
+            habilitado = !cargando,
+            cambiar = {
                 contrasena = it
                 errorClave = null
                 errorConfirmar = null
                 mensaje = ""
-            },
-            label = { Text("Contraseña") },
-            leadingIcon = {
-                Icon(
-                    Icons.Filled.Lock,
-                    contentDescription = "Contraseña"
-                )
-            },
-            visualTransformation = PasswordVisualTransformation(),
-            isError = errorClave != null,
-            supportingText = {
-                errorClave?.let {
-                    Text(it)
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            }
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
-        // CAMPO CONFIRMAR CONTRASEÑA
-        OutlinedTextField(
-            value = confirmar,
-            onValueChange = {
+        CampoClaveRegistro(
+            valor = confirmar,
+            etiqueta = "Confirmar contraseña",
+            visible = mostrarConfirmar,
+            cambiarVisibilidad = {
+                mostrarConfirmar = !mostrarConfirmar
+            },
+            error = errorConfirmar,
+            habilitado = !cargando,
+            cambiar = {
                 confirmar = it
                 errorConfirmar = null
                 mensaje = ""
-            },
-            label = { Text("Confirmar contraseña") },
-            leadingIcon = {
-                Icon(
-                    Icons.Filled.Lock,
-                    contentDescription = "Confirmar contraseña"
-                )
-            },
-            visualTransformation = PasswordVisualTransformation(),
-            isError = errorConfirmar != null,
-            supportingText = {
-                errorConfirmar?.let {
-                    Text(it)
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            }
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        if (mensaje.isNotBlank()) {
+
+            Spacer(Modifier.height(12.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor =
+                        MaterialTheme.colorScheme.errorContainer
+                )
+            ) {
+                Text(
+                    mensaje,
+                    modifier = Modifier.padding(14.dp),
+                    color =
+                        MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+        }
+
+        Spacer(Modifier.height(24.dp))
 
         Button(
             onClick = {
+
                 mensaje = ""
 
-                // Validaciones desde clase independiente
                 errorUsuario =
                     ValidacionRegistro.validarUsuario(usuario)
 
@@ -148,7 +247,6 @@ fun pantallaRegistro(
                         confirmar
                     )
 
-                // No registrar si existe algún error
                 if (
                     errorUsuario != null ||
                     errorClave != null ||
@@ -157,37 +255,133 @@ fun pantallaRegistro(
                     return@Button
                 }
 
-                // Registro real mediante SQLite
-                val registrado = onRegistrar(
-                    usuario.trim(),
-                    contrasena
-                )
+                cargando = true
 
-                if (registrado) {
-                    onRegistroExitoso()
-                } else {
-                    errorUsuario = "Este usuario ya esta registrado"
-                    mensaje = "No se pudo completar el registro"
+                scope.launch {
+
+                    try {
+
+                        onRegistrar(
+                            usuario.trim(),
+                            contrasena
+                        )
+
+                        onRegistroExitoso()
+
+                    } catch (e: CancellationException) {
+
+                        throw e
+
+                    } catch (e: Exception) {
+
+                        mensaje = mensajeDeError(e)
+
+                    } finally {
+
+                        cargando = false
+                    }
                 }
             },
-            modifier = Modifier.fillMaxWidth()
+            enabled = !cargando,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(16.dp)
         ) {
-            Text("Registrarse")
-        }
 
-        if (mensaje.isNotEmpty()) {
+            if (cargando) {
+
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp
+                )
+
+                Spacer(Modifier.width(10.dp))
+            }
+
             Text(
-                text = mensaje,
-                color = MaterialTheme.colorScheme.error
+                if (cargando)
+                    "Creando cuenta..."
+                else
+                    "Crear mi cuenta",
+                style = MaterialTheme.typography.titleMedium
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(Modifier.height(22.dp))
 
-        OutlinedButton(
-            onClick = onVolver
+        HorizontalDivider()
+
+        Spacer(Modifier.height(16.dp))
+
+        Text(
+            "¿Ya tienes una cuenta?",
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        TextButton(
+            onClick = onVolver,
+            enabled = !cargando
         ) {
-            Text("Volver al login")
+            Text("Iniciar sesión")
         }
     }
+}
+
+@Composable
+private fun CampoClaveRegistro(
+    valor: String,
+    etiqueta: String,
+    visible: Boolean,
+    cambiarVisibilidad: () -> Unit,
+    error: String?,
+    habilitado: Boolean,
+    cambiar: (String) -> Unit
+) {
+
+    OutlinedTextField(
+        value = valor,
+        onValueChange = cambiar,
+        label = { Text(etiqueta) },
+        leadingIcon = {
+            Icon(
+                Icons.Filled.Lock,
+                contentDescription = null
+            )
+        },
+        trailingIcon = {
+
+            IconButton(
+                onClick = cambiarVisibilidad
+            ) {
+                Icon(
+                    if (visible)
+                        Icons.Filled.VisibilityOff
+                    else
+                        Icons.Filled.Visibility,
+                    contentDescription =
+                        if (visible)
+                            "Ocultar contraseña"
+                        else
+                            "Mostrar contraseña"
+                )
+            }
+        },
+        visualTransformation =
+            if (visible)
+                VisualTransformation.None
+            else
+                PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Password
+        ),
+        singleLine = true,
+        enabled = habilitado,
+        isError = error != null,
+        supportingText = error?.let { mensaje ->
+            { Text(mensaje) }
+        },
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    )
 }

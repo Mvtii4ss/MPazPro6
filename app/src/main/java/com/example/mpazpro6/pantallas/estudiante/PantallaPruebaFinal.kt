@@ -1,427 +1,666 @@
-
 package com.example.mpazpro6.pantallas.estudiante
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.example.mpazpro6.modelo.*
+import com.example.mpazpro6.repositorio.PruebaFinalRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import retrofit2.HttpException
 
 @Composable
 fun PantallaPruebaFinal(
     asignatura: String,
     onVolver: () -> Unit
 ) {
-    val codigoOA = when (asignatura) {
-        "Matemática" -> "MA06 OA 02"
-        "Lenguaje y Comunicación" -> "LE06 OA 06"
-        "Ciencias Naturales" -> "CN06 OA 01"
-        else -> "HI06 OA 15"
+    val repo = remember { PruebaFinalRepository() }
+    val scope = rememberCoroutineScope()
+    val scroll = rememberScrollState()
+
+    var pruebas by remember {
+        mutableStateOf<List<PruebaFinalApiModelo>>(emptyList())
     }
 
-    // PREGUNTAS DE CADA ASIGNATURA
-    val preguntas = when (asignatura) {
-
-        "Matemática" -> listOf(
-            "¿Cuánto es 12 × 5?" to listOf(
-                "50", "60", "70", "65"
-            ),
-            "¿Cuánto es 144 ÷ 12?" to listOf(
-                "10", "11", "12", "14"
-            ),
-            "Si repartimos 48 lápices entre 6 estudiantes, ¿cuántos recibe cada uno?" to listOf(
-                "6", "7", "8", "9"
-            )
-        )
-
-        "Lenguaje y Comunicación" -> listOf(
-            "Pedro salió con paraguas porque el cielo estaba oscuro. ¿Qué podemos inferir?" to listOf(
-                "Hacía calor",
-                "Probablemente llovería",
-                "Pedro iba a nadar",
-                "Era de noche"
-            ),
-            "Ana estudió durante toda la tarde y obtuvo una buena nota. ¿Qué podemos concluir?" to listOf(
-                "No estudió",
-                "Su esfuerzo ayudó a su resultado",
-                "Olvidó la prueba",
-                "Estaba enferma"
-            ),
-            "¿Qué significa inferir información de un texto?" to listOf(
-                "Copiar palabras",
-                "Leer solamente el título",
-                "Deducir información utilizando pistas",
-                "Contar las páginas"
-            )
-        )
-
-        "Ciencias Naturales" -> listOf(
-            "¿Qué energía utilizan las plantas para realizar la fotosíntesis?" to listOf(
-                "Energía eléctrica",
-                "Energía de la luz solar",
-                "Energía del viento",
-                "Energía del sonido"
-            ),
-            "¿Qué gas absorben las plantas durante la fotosíntesis?" to listOf(
-                "Oxígeno",
-                "Nitrógeno",
-                "Dióxido de carbono",
-                "Helio"
-            ),
-            "¿Qué gas liberan las plantas durante la fotosíntesis?" to listOf(
-                "Dióxido de carbono",
-                "Nitrógeno",
-                "Oxígeno",
-                "Hidrógeno"
-            )
-        )
-
-        else -> listOf(
-            "¿Qué poder del Estado participa en la elaboración de las leyes?" to listOf(
-                "Judicial", "Legislativo", "Ejecutivo", "Municipal"
-            ),
-            "¿Cuál es una función del Poder Judicial?" to listOf(
-                "Administrar justicia",
-                "Organizar campeonatos",
-                "Imprimir libros",
-                "Dirigir empresas"
-            ),
-            "¿Qué poder del Estado encabeza el Presidente de la República?" to listOf(
-                "Legislativo", "Judicial", "Ejecutivo", "Electoral"
-            )
-        )
+    var detalle by remember {
+        mutableStateOf<DetallePruebaFinal?>(null)
     }
 
-    // RESPUESTAS CORRECTAS EN EL MISMO ORDEN DE LAS PREGUNTAS
-    val respuestasCorrectas = when (asignatura) {
-        "Matemática" -> listOf(
-            "60",
-            "12",
-            "8"
-        )
-
-        "Lenguaje y Comunicación" -> listOf(
-            "Probablemente llovería",
-            "Su esfuerzo ayudó a su resultado",
-            "Deducir información utilizando pistas"
-        )
-
-        "Ciencias Naturales" -> listOf(
-            "Energía de la luz solar",
-            "Dióxido de carbono",
-            "Oxígeno"
-        )
-
-        else -> listOf(
-            "Legislativo",
-            "Administrar justicia",
-            "Ejecutivo"
-        )
+    var resultado by remember {
+        mutableStateOf<DetalleIntentoPrueba?>(null)
     }
 
-    val respuestas = remember(asignatura) {
-        mutableStateListOf("", "", "")
+    val respuestas = remember {
+        mutableStateMapOf<Long, String>()
     }
 
-    var pruebaFinalizada by remember(asignatura) {
-        mutableStateOf(false)
+    var indice by remember { mutableIntStateOf(0) }
+    var modo by remember { mutableIntStateOf(0) }
+    var ocupado by remember { mutableStateOf(false) }
+    var mensaje by remember { mutableStateOf("") }
+    var confirmar by remember { mutableStateOf(false) }
+    var abandonar by remember { mutableStateOf(false) }
+
+    fun ejecutar(accion: suspend () -> Unit) {
+        if (ocupado) return
+
+        ocupado = true
+        mensaje = ""
+
+        scope.launch {
+            try {
+                accion()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: HttpException) {
+                mensaje = when (e.code()) {
+                    409 -> "No quedan intentos disponibles. Actualiza la lista."
+                    403 -> "No tienes permiso para realizar esta prueba."
+                    else -> "Error del servidor: ${e.code()}"
+                }
+            } catch (e: Exception) {
+                mensaje = "No se pudo conectar con el servidor."
+            } finally {
+                ocupado = false
+            }
+        }
     }
 
-    val respondidas = respuestas.count { it.isNotEmpty() }
-
-    val cantidadCorrectas = respuestas.indices.count { indice ->
-        respuestas[indice] == respuestasCorrectas[indice]
+    fun cargar() = ejecutar {
+        pruebas = repo.listarEstudiante(asignatura)
     }
 
-    val cantidadIncorrectas = preguntas.size - cantidadCorrectas
+    fun regresarLista() {
+        modo = 0
+        detalle = null
+        resultado = null
+        respuestas.clear()
+        indice = 0
+        cargar()
+    }
 
-    val porcentaje = cantidadCorrectas * 100 / preguntas.size
+    fun abrirPrueba(id: Long) = ejecutar {
+        detalle = repo.detalleEstudiante(id)
+        respuestas.clear()
+        indice = 0
+        resultado = null
+        modo = 1
+    }
+
+    fun volver() {
+        if (ocupado) return
+
+        when (modo) {
+            0 -> onVolver()
+            2 -> abandonar = true
+            4 -> modo = 3
+            else -> regresarLista()
+        }
+    }
+
+    LaunchedEffect(asignatura) {
+        cargar()
+    }
+
+    LaunchedEffect(modo, indice) {
+        scroll.scrollTo(0)
+    }
+
+    BackHandler {
+        volver()
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
 
-        Text(
-            text = "Prueba final: $asignatura",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        // INFORMACIÓN GENERAL
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            )
+        Row(
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            IconButton(
+                onClick = { volver() },
+                enabled = !ocupado
             ) {
-                Text(
-                    text = "Evaluación de la unidad",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-
-                Text(
-                    text = "Objetivo de aprendizaje: $codigoOA",
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-
-                Text(
-                    text = "$respondidas de ${preguntas.size} preguntas respondidas",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-
-                LinearProgressIndicator(
-                    progress = {
-                        respondidas.toFloat() / preguntas.size
-                    },
-                    modifier = Modifier.fillMaxWidth()
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Volver"
                 )
             }
+
+            Text(
+                when (modo) {
+                    0 -> "Pruebas finales"
+                    1 -> "Información de la prueba"
+                    2 -> "Evaluación"
+                    3 -> "Resultado final"
+                    else -> "Revisar respuestas"
+                },
+                style = MaterialTheme.typography.titleLarge
+            )
         }
 
-        // PREGUNTAS
-        preguntas.forEachIndexed { indice, pregunta ->
+        if (ocupado) {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = "Pregunta ${indice + 1}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+        if (mensaje.isNotBlank()) {
+            Text(
+                mensaje,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
 
-                    Text(
-                        text = pregunta.first,
-                        style = MaterialTheme.typography.titleMedium
-                    )
+        when (modo) {
 
-                    pregunta.second.forEach { alternativa ->
+            // LISTADO DE PRUEBAS AUTORIZADAS
 
-                        val seleccionada =
-                            respuestas[indice] == alternativa
+            0 -> {
+                Text(
+                    asignatura,
+                    style = MaterialTheme.typography.headlineSmall
+                )
 
-                        val esCorrecta =
-                            alternativa == respuestasCorrectas[indice]
+                Text("Selecciona una evaluación.")
 
-                        val colorObjetivo = when {
-                            pruebaFinalizada && esCorrecta ->
-                                Color(0xFFE5F5ED)
+                if (pruebas.isEmpty() && !ocupado) {
+                    Text("No hay pruebas autorizadas disponibles.")
+                }
 
-                            pruebaFinalizada && seleccionada && !esCorrecta ->
-                                Color(0xFFFFE9E7)
+                pruebas.forEach { prueba ->
 
-                            seleccionada ->
-                                MaterialTheme.colorScheme.secondaryContainer
+                    val restantes =
+                        (prueba.maxIntentos.toLong() -
+                                prueba.intentosUtilizados)
+                            .coerceAtLeast(0L)
 
-                            else ->
-                                MaterialTheme.colorScheme.surfaceVariant
-                        }
-
-                        val colorAnimado by animateColorAsState(
-                            targetValue = colorObjetivo,
-                            animationSpec = tween(durationMillis = 250),
-                            label = "Color respuesta"
-                        )
-
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(enabled = !pruebaFinalizada) {
-                                    respuestas[indice] = alternativa
-                                },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = colorAnimado
-                            )
+                    Card(
+                        onClick = { abrirPrueba(prueba.id) },
+                        enabled = !ocupado,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement =
+                                    Arrangement.spacedBy(6.dp)
                             ) {
-                                RadioButton(
-                                    selected = seleccionada,
-                                    enabled = !pruebaFinalizada,
-                                    onClick = {
-                                        respuestas[indice] = alternativa
-                                    }
+                                Text(
+                                    prueba.titulo,
+                                    style = MaterialTheme.typography.titleMedium
                                 )
 
                                 Text(
-                                    text = alternativa,
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    "${prueba.cantidadPreguntas} preguntas"
+                                )
+
+                                Text(
+                                    "${prueba.intentosUtilizados} de " +
+                                            "${prueba.maxIntentos} intentos"
+                                )
+
+                                Text(
+                                    if (restantes > 0)
+                                        "$restantes intentos disponibles"
+                                    else
+                                        "Intentos agotados",
+                                    color =
+                                        if (restantes > 0)
+                                            MaterialTheme.colorScheme.primary
+                                        else
+                                            MaterialTheme.colorScheme.error
+                                )
+                            }
+
+                            Icon(
+                                Icons.Filled.ChevronRight,
+                                contentDescription = "Abrir prueba"
+                            )
+                        }
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = { cargar() },
+                    enabled = !ocupado,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Actualizar")
+                }
+            }
+
+            // INFORMACIÓN ANTES DE COMENZAR
+
+            1 -> {
+                detalle?.let { d ->
+
+                    val prueba = d.prueba
+
+                    val restantes =
+                        (prueba.maxIntentos.toLong() -
+                                prueba.intentosUtilizados)
+                            .coerceAtLeast(0L)
+
+                    Text(
+                        prueba.titulo,
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor =
+                                MaterialTheme.colorScheme.primaryContainer
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement =
+                                Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                "Objetivo de aprendizaje",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+
+                            Text(prueba.objetivo)
+
+                            HorizontalDivider()
+
+                            Text("${d.preguntas.size} preguntas")
+                            Text("Intentos restantes: $restantes")
+                        }
+                    }
+
+                    Text(
+                        "Puedes regresar a las preguntas anteriores " +
+                                "antes de enviar la evaluación."
+                    )
+
+                    Button(
+                        onClick = { modo = 2 },
+                        enabled = restantes > 0 &&
+                                d.preguntas.isNotEmpty() &&
+                                !ocupado,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            if (restantes > 0)
+                                "Comenzar prueba"
+                            else
+                                "Sin intentos disponibles"
+                        )
+                    }
+                }
+            }
+
+            // REALIZAR EVALUACIÓN
+
+            2 -> {
+                detalle?.let { d ->
+
+                    val preguntas = d.preguntas.sortedBy { it.orden }
+                    val pregunta = preguntas.getOrNull(indice)
+
+                    if (pregunta != null) {
+
+                        Text(
+                            d.prueba.titulo,
+                            style = MaterialTheme.typography.titleLarge
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                "Pregunta ${indice + 1} de ${preguntas.size}"
+                            )
+
+                            Text(
+                                "${respuestas.size}/${preguntas.size} respondidas"
+                            )
+                        }
+
+                        LinearProgressIndicator(
+                            progress = {
+                                respuestas.size.toFloat() /
+                                        preguntas.size
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Card(
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                pregunta.pregunta,
+                                modifier = Modifier.padding(18.dp),
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                        }
+
+                        val alternativas = listOf(
+                            pregunta.alternativaA,
+                            pregunta.alternativaB,
+                            pregunta.alternativaC,
+                            pregunta.alternativaD
+                        )
+
+                        alternativas.forEachIndexed { i, texto ->
+
+                            val letra = ('A' + i).toString()
+                            val seleccionada =
+                                respuestas[pregunta.id] == letra
+
+                            Card(
+                                onClick = {
+                                    respuestas[pregunta.id] = letra
+                                },
+                                enabled = !ocupado,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(
+                                    containerColor =
+                                        if (seleccionada)
+                                            MaterialTheme.colorScheme.primaryContainer
+                                        else
+                                            MaterialTheme.colorScheme.surfaceVariant
+                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(
+                                        selected = seleccionada,
+                                        enabled = !ocupado,
+                                        onClick = {
+                                            respuestas[pregunta.id] = letra
+                                        }
+                                    )
+
+                                    Text("$letra) $texto")
+                                }
+                            }
+                        }
+
+                        Row(
+                            horizontalArrangement =
+                                Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { indice-- },
+                                enabled = indice > 0 && !ocupado,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Anterior")
+                            }
+
+                            if (indice < preguntas.lastIndex) {
+
+                                Button(
+                                    onClick = { indice++ },
+                                    enabled =
+                                        respuestas.containsKey(pregunta.id) &&
+                                                !ocupado,
                                     modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Siguiente")
+                                }
+
+                            } else {
+
+                                Button(
+                                    onClick = { confirmar = true },
+                                    enabled =
+                                        preguntas.all {
+                                            respuestas.containsKey(it.id)
+                                        } && !ocupado,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Finalizar")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // RESUMEN DEL RESULTADO
+
+            3 -> {
+                resultado?.let { datos ->
+
+                    val intento = datos.intento
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor =
+                                MaterialTheme.colorScheme.primaryContainer
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement =
+                                Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                "¡Prueba finalizada!",
+                                style = MaterialTheme.typography.headlineSmall
+                            )
+
+                            Text(
+                                "${intento.rendimiento}%",
+                                style = MaterialTheme.typography.displayLarge
+                            )
+
+                            LinearProgressIndicator(
+                                progress = {
+                                    (intento.rendimiento / 100f)
+                                        .coerceIn(0f, 1f)
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            Text(
+                                "${intento.correctas} respuestas correctas"
+                            )
+
+                            Text(
+                                "${intento.incorrectas} respuestas incorrectas"
+                            )
+
+                            Text(
+                                "Intento ${intento.intento} " +
+                                        "de ${intento.maxIntentos}"
+                            )
+                        }
+                    }
+
+                    Text(
+                        "Tu resultado fue guardado en la base de datos."
+                    )
+
+                    Button(
+                        onClick = { modo = 4 },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Revisar respuestas")
+                    }
+
+                    if (intento.intento < intento.maxIntentos) {
+                        OutlinedButton(
+                            onClick = {
+                                abrirPrueba(intento.pruebaId)
+                            },
+                            enabled = !ocupado,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Volver a intentar")
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = { regresarLista() },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Volver a pruebas finales")
+                    }
+                }
+            }
+
+            // REVISIÓN DE RESPUESTAS
+
+            4 -> {
+                resultado?.respuestas
+                    ?.sortedBy { it.orden }
+                    ?.forEach { respuesta ->
+
+                        Card(
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement =
+                                    Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    "${respuesta.orden}. ${respuesta.pregunta}",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+
+                                val opciones = listOf(
+                                    respuesta.alternativaA,
+                                    respuesta.alternativaB,
+                                    respuesta.alternativaC,
+                                    respuesta.alternativaD
+                                )
+
+                                opciones.forEachIndexed { i, texto ->
+
+                                    val letra = ('A' + i).toString()
+
+                                    if (letra == respuesta.respuesta) {
+                                        Text("Tu respuesta: $letra) $texto")
+                                    }
+                                }
+
+                                Text(
+                                    if (respuesta.correcta)
+                                        "Respuesta correcta"
+                                    else
+                                        "Respuesta incorrecta",
+                                    color =
+                                        if (respuesta.correcta)
+                                            MaterialTheme.colorScheme.primary
+                                        else
+                                            MaterialTheme.colorScheme.error
                                 )
                             }
                         }
                     }
+            }
+        }
+    }
 
-                    // RETROALIMENTACIÓN DE CADA PREGUNTA
-                    if (pruebaFinalizada) {
-                        HorizontalDivider()
+    // CONFIRMAR ENVÍO
 
-                        val acertada =
-                            respuestas[indice] == respuestasCorrectas[indice]
+    if (confirmar) {
+        AlertDialog(
+            onDismissRequest = { confirmar = false },
+            title = { Text("Finalizar evaluación") },
+            text = {
+                Text(
+                    "Se enviarán todas tus respuestas. " +
+                            "Esta acción consumirá un intento."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmar = false
 
-                        Text(
-                            text = if (acertada) {
-                                "✓ Respuesta correcta"
-                            } else {
-                                "✗ Respuesta incorrecta"
-                            },
-                            color = if (acertada) {
-                                Color(0xFF21643F)
-                            } else {
-                                Color(0xFF9D3028)
-                            },
-                            style = MaterialTheme.typography.titleSmall
-                        )
+                        detalle?.let { d ->
 
-                        if (!acertada) {
-                            Text(
-                                text = "Respuesta correcta: ${respuestasCorrectas[indice]}",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
+                            val envio = d.preguntas.map {
+                                SeleccionPrueba(
+                                    it.id,
+                                    respuestas.getValue(it.id)
+                                )
+                            }
+
+                            ejecutar {
+                                resultado =
+                                    repo.enviar(d.prueba.id, envio)
+
+                                modo = 3
+                            }
                         }
                     }
-                }
-            }
-        }
-
-        // FINALIZAR PRUEBA
-        if (!pruebaFinalizada) {
-            Button(
-                onClick = {
-                    pruebaFinalizada = true
-                },
-                enabled = respuestas.all { it.isNotEmpty() },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.CheckCircle,
-                    contentDescription = null
-                )
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Text("Finalizar prueba")
-            }
-        }
-
-        // RESULTADO FINAL
-        if (pruebaFinalizada) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                )
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = "Resultado de la evaluación",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-
-                    Text(
-                        text = "$cantidadCorrectas de ${preguntas.size} correctas",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-
-                    Text(
-                        text = "Rendimiento: $porcentaje%",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-
-                    HorizontalDivider()
-
-                    Text(
-                        text = "Respuestas correctas: $cantidadCorrectas",
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-
-                    Text(
-                        text = "Respuestas incorrectas: $cantidadIncorrectas",
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-
-                    Text(
-                        text = "Revisa las preguntas anteriores para conocer tus respuestas.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+                    Text("Finalizar")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { confirmar = false }
+                ) {
+                    Text("Continuar revisando")
                 }
             }
+        )
+    }
 
-            OutlinedButton(
-                onClick = {
-                    respuestas.indices.forEach { indice ->
-                        respuestas[indice] = ""
-                    }
-                    pruebaFinalizada = false
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Refresh,
-                    contentDescription = null
+    // CONFIRMAR ABANDONO
+
+    if (abandonar) {
+        AlertDialog(
+            onDismissRequest = { abandonar = false },
+            title = { Text("Abandonar prueba") },
+            text = {
+                Text(
+                    "Perderás las respuestas que aún no has enviado. " +
+                            "No se consumirá un intento."
                 )
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Text("Repetir prueba")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        abandonar = false
+                        regresarLista()
+                    }
+                ) {
+                    Text("Abandonar")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { abandonar = false }
+                ) {
+                    Text("Continuar")
+                }
             }
-        }
-
-        OutlinedButton(
-            onClick = onVolver,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Icon(
-                imageVector = Icons.Filled.ArrowBack,
-                contentDescription = null
-            )
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Text("Volver")
-        }
+        )
     }
 }

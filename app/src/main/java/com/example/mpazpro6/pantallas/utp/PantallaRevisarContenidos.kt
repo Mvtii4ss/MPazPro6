@@ -1,36 +1,55 @@
-
 package com.example.mpazpro6.pantallas.utp
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.example.mpazpro6.modelo.ContenidoApi
+import com.example.mpazpro6.modelo.RevisionContenido
+import com.example.mpazpro6.repositorio.MpazRepository
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 @Composable
 fun PantallaRevisarContenidos(onVolver: () -> Unit) {
 
-    val moradoFondo = Color(0xFFF1E9FF)
-    val moradoTexto = Color(0xFF5E3298)
+    val repositorio = remember { MpazRepository() }
+    val scope = rememberCoroutineScope()
 
-    // Datos demostrativos de las unidades
-    val unidades = listOf(
-        Triple("Matemática", "Operaciones matemáticas", "MA06 OA 02"),
-        Triple("Lenguaje y Comunicación", "Comprensión lectora", "LE06 OA 06"),
-        Triple("Ciencias Naturales", "La fotosíntesis", "CN06 OA 01"),
-        Triple(
-            "Historia, Geografía y Ciencias Sociales",
-            "Organización política de Chile",
-            "HI06 OA 15"
-        )
-    )
+    var contenidos by remember {
+        mutableStateOf<List<ContenidoApi>>(emptyList())
+    }
+
+    var revision by remember {
+        mutableStateOf<RevisionContenido?>(null)
+    }
+
+    var cargando by remember { mutableStateOf(true) }
+    var revisando by remember { mutableStateOf(false) }
+    var mensaje by remember { mutableStateOf("") }
+
+    suspend fun cargarContenidos() {
+
+        cargando = true
+
+        try {
+            contenidos = repositorio.obtenerContenidos()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            mensaje = "Error al consultar los contenidos."
+        } finally {
+            cargando = false
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        cargarContenidos()
+    }
 
     Column(
         modifier = Modifier
@@ -41,103 +60,177 @@ fun PantallaRevisarContenidos(onVolver: () -> Unit) {
     ) {
 
         Text(
-            text = "Revisar contenidos",
+            "Revisar contenidos",
             style = MaterialTheme.typography.headlineMedium
         )
 
-        // CABECERA
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(
-                containerColor = moradoFondo
+                containerColor =
+                    MaterialTheme.colorScheme.primaryContainer
             )
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Filled.FactCheck,
-                    contentDescription = null,
-                    tint = moradoTexto,
-                    modifier = Modifier.size(36.dp)
+
+                Text(
+                    "Revisión pedagógica",
+                    style = MaterialTheme.typography.titleLarge
                 )
 
                 Text(
-                    text = "Revisión pedagógica",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = moradoTexto
+                    "Consulta los contenidos y objetivos de aprendizaje registrados."
                 )
 
-                Text(
-                    text = "Consulta las unidades y sus objetivos de aprendizaje antes de su autorización.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = moradoTexto
-                )
+                Text("Total de contenidos: ${contenidos.size}")
             }
         }
 
-        Text(
-            text = "Unidades disponibles",
-            style = MaterialTheme.typography.titleLarge
-        )
+        if (cargando) {
+            CircularProgressIndicator()
+        } else if (contenidos.isEmpty()) {
+            Text("No hay contenidos registrados.")
+        }
 
-        // TARJETAS DE UNIDADES
-        unidades.forEach { (asignatura, unidad, codigoOA) ->
+        contenidos.forEach { contenido ->
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp)
             ) {
+
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = asignatura,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = moradoTexto
-                    )
-
-                    HorizontalDivider()
 
                     Text(
-                        text = "Unidad: $unidad",
-                        style = MaterialTheme.typography.bodyMedium
+                        contenido.titulo,
+                        style = MaterialTheme.typography.titleLarge
                     )
 
-                    Text(
-                        text = "Objetivo de aprendizaje: $codigoOA",
-                        style = MaterialTheme.typography.bodyMedium
+                    Text("Asignatura: ${contenido.asignatura}")
+                    Text("OA: ${contenido.objetivo}")
+
+                    AssistChip(
+                        onClick = {},
+                        label = {
+                            Text(contenido.estado)
+                        }
                     )
 
-                    Text(
-                        text = "Estado: En revisión",
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Text(contenido.descripcion)
+
+                    OutlinedButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !revisando,
+                        onClick = {
+
+                            revisando = true
+
+                            scope.launch {
+
+                                try {
+                                    revision =
+                                        repositorio.revisarContenido(
+                                            contenido.id
+                                        )
+
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    mensaje =
+                                        "No se pudo revisar el contenido."
+                                } finally {
+                                    revisando = false
+                                }
+                            }
+                        }
+                    ) {
+                        Text("Revisar detalle")
+                    }
                 }
             }
         }
 
-        Text(
-            text = "Contenido de demostración con información ficticia.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        if (mensaje.isNotBlank()) {
+            Text(mensaje)
+        }
 
         OutlinedButton(
-            onClick = onVolver,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !cargando && !revisando,
+            onClick = {
+                scope.launch {
+                    mensaje = ""
+                    cargarContenidos()
+                }
+            }
         ) {
-            Icon(
-                imageVector = Icons.Filled.ArrowBack,
-                contentDescription = null
-            )
+            Text("Actualizar contenidos")
+        }
 
-            Spacer(modifier = Modifier.width(8.dp))
-
+        OutlinedButton(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onVolver
+        ) {
             Text("Volver al panel")
         }
+    }
+
+    revision?.let { detalle ->
+
+        val contenido = detalle.contenido
+
+        AlertDialog(
+            onDismissRequest = { revision = null },
+
+            title = {
+                Text(contenido.titulo)
+            },
+
+            text = {
+
+                Column(
+                    modifier = Modifier.verticalScroll(
+                        rememberScrollState()
+                    ),
+                    verticalArrangement =
+                        Arrangement.spacedBy(8.dp)
+                ) {
+
+                    Text("Asignatura: ${contenido.asignatura}")
+                    Text("OA: ${contenido.objetivo}")
+                    Text(contenido.descripcion)
+
+                    HorizontalDivider()
+
+                    Text(contenido.pregunta)
+                    Text("A) ${contenido.alternativaA}")
+                    Text("B) ${contenido.alternativaB}")
+                    Text("C) ${contenido.alternativaC}")
+                    Text("D) ${contenido.alternativaD}")
+
+                    Text(
+                        "Respuesta correcta: ${detalle.respuestaCorrecta}"
+                    )
+
+                    Text("Intentos: ${contenido.maxIntentos}")
+                    Text("Estado: ${contenido.estado}")
+                }
+            },
+
+            confirmButton = {
+                TextButton(
+                    onClick = { revision = null }
+                ) {
+                    Text("Cerrar")
+                }
+            }
+        )
     }
 }

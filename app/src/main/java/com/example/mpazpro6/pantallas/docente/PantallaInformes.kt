@@ -1,76 +1,122 @@
-
 package com.example.mpazpro6.pantallas.docente
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-import com.example.mpazpro6.componentes.MensajeInformativo
-import android.content.Intent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.example.mpazpro6.modelo.InformeApi
+import com.example.mpazpro6.repositorio.MpazRepository
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 
 @Composable
 fun PantallaInformes(onVolver: () -> Unit) {
 
-    var mensaje by remember { mutableStateOf("") }
-
+    val repositorio = remember { MpazRepository() }
+    val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    val guardarInforme = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("text/plain")
-    ) { uri ->
+    var informes by remember {
+        mutableStateOf<List<InformeApi>>(emptyList())
+    }
 
-        if (uri != null) {
-            try {
-                val contenido = """
-                MPAZ PRO 6.º
-                INFORME PEDAGÓGICO - DEMOSTRACIÓN
+    var archivoPendiente by remember {
+        mutableStateOf<ByteArray?>(null)
+    }
 
-                Estudiante: Estudiante Demo 01
-                Curso: 6.º Básico
-                Asignatura: Matemática
-                Unidad: Operaciones matemáticas
-                Objetivo de aprendizaje: MA06 OA 02
+    var cargando by remember { mutableStateOf(true) }
+    var procesando by remember { mutableStateOf(false) }
+    var mensaje by remember { mutableStateOf("") }
+    var exito by remember { mutableStateOf(false) }
 
-                Respuestas correctas: 2
-                Respuestas incorrectas: 1
-                Rendimiento: 67%
+    val guardarInforme =
+        rememberLauncherForActivityResult(
+            contract =
+                ActivityResultContracts.CreateDocument("text/plain")
+        ) { uri ->
 
-                Fortaleza: Multiplicación
-                Contenido a reforzar: División
-                Estado: Pendiente de validación
+            val archivo = archivoPendiente
 
-                NOTA: Este informe contiene datos ficticios.
-                No representa resultados académicos reales.
-            """.trimIndent()
+            if (uri != null && archivo != null) {
 
-                val archivo = context.contentResolver.openOutputStream(uri)
-                    ?: error("No se pudo abrir el archivo")
+                scope.launch {
 
-                archivo.use { salida ->
-                    salida.write(contenido.toByteArray(Charsets.UTF_8))
+                    try {
+
+                        withContext(Dispatchers.IO) {
+
+                            val salida =
+                                context.contentResolver
+                                    .openOutputStream(uri)
+                                    ?: error("No se pudo abrir el archivo")
+
+                            salida.use {
+                                it.write(archivo)
+                            }
+                        }
+
+                        exito = true
+                        mensaje = "Informe descargado correctamente."
+
+                    } catch (e: CancellationException) {
+
+                        throw e
+
+                    } catch (e: Exception) {
+
+                        exito = false
+                        mensaje = "Error al guardar el informe."
+
+                    } finally {
+
+                        archivoPendiente = null
+                        procesando = false
+                    }
                 }
 
-                mensaje = "Informe descargado correctamente"
+            } else {
 
-            } catch (e: Exception) {
-                mensaje = "Error al guardar el informe"
+                archivoPendiente = null
+                procesando = false
+                mensaje = "Descarga cancelada."
             }
+        }
+
+    suspend fun cargarInformes() {
+
+        cargando = true
+
+        try {
+
+            informes = repositorio.consultarInformes()
+                .sortedByDescending { it.id }
+
+        } catch (e: CancellationException) {
+
+            throw e
+
+        } catch (e: Exception) {
+
+            exito = false
+            mensaje = "No se pudieron consultar los informes."
+
+        } finally {
+
+            cargando = false
         }
     }
 
-
-    val verdeFondo = Color(0xFFE5F5ED)
-    val verdeTexto = Color(0xFF21643F)
+    LaunchedEffect(Unit) {
+        cargarInformes()
+    }
 
     Column(
         modifier = Modifier
@@ -81,234 +127,258 @@ fun PantallaInformes(onVolver: () -> Unit) {
     ) {
 
         Text(
-            text = "Informes pedagógicos",
+            "Informes pedagógicos",
             style = MaterialTheme.typography.headlineMedium
         )
 
-        // CABECERA
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(
-                containerColor = verdeFondo
+                containerColor =
+                    MaterialTheme.colorScheme.primaryContainer
             )
         ) {
+
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Assessment,
-                    contentDescription = null,
-                    tint = verdeTexto,
-                    modifier = Modifier.size(36.dp)
+
+                Text(
+                    "Rendimiento estudiantil",
+                    style = MaterialTheme.typography.titleLarge
                 )
 
                 Text(
-                    text = "Seguimiento pedagógico",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = verdeTexto
+                    "Consulta los resultados registrados por los estudiantes."
                 )
 
+                Text("Informes disponibles: ${informes.size}")
+
                 Text(
-                    text = "Informe demostrativo con datos ficticios. No corresponde a resultados reales almacenados.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = verdeTexto
+                    "Informes validados: ${
+                        informes.count { it.estado == "VALIDADO" }
+                    }"
                 )
             }
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = "Datos del informe",
-                    style = MaterialTheme.typography.titleMedium
-                )
+        if (cargando) {
 
-                HorizontalDivider()
+            CircularProgressIndicator()
 
-                Text("Estudiante: Estudiante Demo 01")
-                Text("Curso: 6.º Básico")
-                Text("Asignatura: Matemática")
-                Text("Unidad: Operaciones matemáticas")
-                Text("Objetivo de aprendizaje: MA06 OA 02")
-            }
-        }
+        } else if (informes.isEmpty()) {
 
-        // ESTADÍSTICAS
-        Text(
-            text = "Resumen de rendimiento",
-            style = MaterialTheme.typography.titleLarge
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            TarjetaEstadistica(
-                titulo = "Correctas",
-                valor = "2",
-                colorFondo = Color(0xFFE5F5ED),
-                colorTexto = Color(0xFF21643F),
-                modifier = Modifier.weight(1f)
-            )
-
-            TarjetaEstadistica(
-                titulo = "Incorrectas",
-                valor = "1",
-                colorFondo = Color(0xFFFFE9E7),
-                colorTexto = Color(0xFF9D3028),
-                modifier = Modifier.weight(1f)
+            Text(
+                "Todavía no hay resultados de estudiantes registrados."
             )
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+        informes.forEach { informe ->
+
+            Card(
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = "Rendimiento de ejemplo: 67%",
-                    style = MaterialTheme.typography.titleMedium
-                )
 
-                LinearProgressIndicator(
-                    progress = { 2f / 3f },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement =
+                        Arrangement.spacedBy(8.dp)
+                ) {
 
-                Text(
-                    text = "Dos respuestas correctas de tres preguntas.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                    Text(
+                        informe.estudiante,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+
+                    Text("Curso: 6.º Básico")
+                    Text("Asignatura: ${informe.asignatura}")
+                    Text("Contenido: ${informe.titulo}")
+                    Text("OA: ${informe.objetivo}")
+
+                    HorizontalDivider()
+
+                    Text(
+                        "Rendimiento: ${informe.rendimiento}%",
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+
+                    LinearProgressIndicator(
+                        progress = {
+                            (informe.rendimiento / 100f)
+                                .coerceIn(0f, 1f)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Text(
+                        "Respuestas correctas: ${informe.correctas}"
+                    )
+
+                    Text(
+                        "Respuestas incorrectas: ${informe.incorrectas}"
+                    )
+
+                    Text("Intento: ${informe.intento}")
+
+                    HorizontalDivider()
+
+                    Text("Fortaleza: ${informe.fortaleza}")
+
+                    Text(
+                        "Contenido a reforzar: ${informe.reforzar}"
+                    )
+
+                    Text(
+                        "Fecha: ${informe.fecha.replace("T", " ").take(19)}"
+                    )
+
+                    Text(
+                        "Docente: ${informe.docente ?: "Sin validar"}"
+                    )
+
+                    Text(
+                        text = "Estado: ${informe.estado}",
+                        color = if (
+                            informe.estado == "VALIDADO"
+                        )
+                            MaterialTheme.colorScheme.primary
+                        else
+                            MaterialTheme.colorScheme.tertiary
+                    )
+
+                    Button(
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !procesando &&
+                                informe.estado != "VALIDADO",
+                        onClick = {
+
+                            procesando = true
+                            mensaje = ""
+                            exito = false
+
+                            scope.launch {
+
+                                try {
+
+                                    val validado =
+                                        repositorio.validarInforme(
+                                            informe.id
+                                        )
+
+                                    informes = informes.map {
+
+                                        if (it.id == validado.id)
+                                            validado
+                                        else
+                                            it
+                                    }
+
+                                    exito = true
+
+                                    mensaje =
+                                        "Informe validado correctamente."
+
+                                } catch (e: CancellationException) {
+
+                                    throw e
+
+                                } catch (e: Exception) {
+
+                                    mensaje =
+                                        "No se pudo validar el informe."
+
+                                } finally {
+
+                                    procesando = false
+                                }
+                            }
+                        }
+                    ) {
+
+                        Text(
+                            if (informe.estado == "VALIDADO")
+                                "Informe validado"
+                            else
+                                "Validar informe"
+                        )
+                    }
+
+                    OutlinedButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !procesando,
+                        onClick = {
+
+                            procesando = true
+                            mensaje = ""
+                            exito = false
+
+                            scope.launch {
+
+                                try {
+
+                                    archivoPendiente =
+                                        repositorio.descargarInforme(
+                                            informe.id
+                                        )
+
+                                    guardarInforme.launch(
+                                        "informe-${informe.id}.txt"
+                                    )
+
+                                } catch (e: CancellationException) {
+
+                                    throw e
+
+                                } catch (e: Exception) {
+
+                                    archivoPendiente = null
+
+                                    mensaje =
+                                        "No se pudo descargar el informe."
+
+                                    procesando = false
+                                }
+                            }
+                        }
+                    ) {
+                        Text("Descargar informe")
+                    }
+                }
             }
         }
 
-        // ANÁLISIS PEDAGÓGICO
-        Text(
-            text = "Observaciones pedagógicas",
-            style = MaterialTheme.typography.titleLarge
-        )
+        if (mensaje.isNotBlank()) {
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = "Fortaleza: Multiplicación",
-                    color = verdeTexto,
-                    style = MaterialTheme.typography.bodyLarge
-                )
-
-                HorizontalDivider()
-
-                Text(
-                    text = "Contenido a reforzar: División",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-
-                HorizontalDivider()
-
-                Text(
-                    text = "Estado: Pendiente de validación",
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-
-        // ACCIONES
-        Button(
-            onClick = {
-                mensaje = "Para una futura actualización"
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Icon(
-                imageVector = Icons.Filled.FactCheck,
-                contentDescription = null
+            Text(
+                mensaje,
+                color = if (exito)
+                    MaterialTheme.colorScheme.primary
+                else
+                    MaterialTheme.colorScheme.error
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Validar informe")
         }
-
 
         OutlinedButton(
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !cargando && !procesando,
             onClick = {
-                guardarInforme.launch("informe_pedagogico_mpaz.txt")
-            },
-            modifier = Modifier.fillMaxWidth()
+
+                scope.launch {
+                    mensaje = ""
+                    cargarInformes()
+                }
+            }
         ) {
-            Icon(
-                imageVector = Icons.Filled.Download,
-                contentDescription = null
-            )
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Text("Descargar informe")
+            Text("Actualizar informes")
         }
 
-
-        MensajeInformativo(mensaje)
-
         OutlinedButton(
-            onClick = onVolver,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !procesando,
+            onClick = onVolver
         ) {
-            Icon(
-                imageVector = Icons.Filled.ArrowBack,
-                contentDescription = null
-            )
-            Spacer(modifier = Modifier.width(8.dp))
             Text("Volver al panel")
-        }
-    }
-}
-
-@Composable
-private fun TarjetaEstadistica(
-    titulo: String,
-    valor: String,
-    colorFondo: Color,
-    colorTexto: Color,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = colorFondo
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = valor,
-                style = MaterialTheme.typography.headlineMedium,
-                color = colorTexto
-            )
-
-            Text(
-                text = titulo,
-                style = MaterialTheme.typography.bodyMedium,
-                color = colorTexto
-            )
         }
     }
 }
