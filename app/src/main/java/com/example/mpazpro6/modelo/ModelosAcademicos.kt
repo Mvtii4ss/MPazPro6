@@ -1,0 +1,15 @@
+package com.example.mpazpro6.modelo
+
+data class AsignaturaApi(val id: Long, val codigo: String, val nombre: String, val activa: Boolean)
+data class UnidadApi(val id: Long, val asignatura: AsignaturaApi, val numero: Int, val titulo: String, val objetivo: String, val descripcion: String?, val estado: String, val creador: String?, val revisor: String?, val observaciones: String?, val fechaCreacion: String?, val version: Long?)
+data class NuevaUnidadApi(val asignaturaId: Long, val numero: Int, val titulo: String, val objetivo: String, val descripcion: String?)
+data class CambioUnidadApi(val titulo: String, val objetivo: String, val descripcion: String?)
+data class RevisionApi(val observaciones: String)
+data class RecursoApi(val id: Long, val tipo: String, val unidadId: Long, val asignatura: String, val titulo: String, val descripcion: String?, val estado: String, val fechaCreacion: String?, val nombreArchivo: String?, val maxIntentos: Int?)
+data class SolicitudCambioApi(val id: Long, val unidad: UnidadApi, val tipo: String, val accion: String, val recursoId: Long, val propuestaId: Long?, val titulo: String?, val objetivo: String?, val descripcion: String?, val estado: String, val creador: String?, val revisor: String?, val observaciones: String?, val fechaCreacion: String?, val fechaRevision: String?)
+data class AvanceApi(val completados: Int, val total: Int, val porcentaje: Int)
+data class AvanceRecursoApi(val recurso: RecursoApi, val completado: Boolean, val rendimiento: Int?, val intentosUtilizados: Long)
+data class AvanceUnidadApi(val unidad: UnidadApi, val avance: AvanceApi, val recursos: List<AvanceRecursoApi>)
+data class AvanceAsignaturaApi(val asignatura: AsignaturaApi, val avance: AvanceApi, val unidades: List<AvanceUnidadApi>)
+data class EstudianteApi(val id: Long, val usuario: String)
+data class SeguimientoApi(val estudiante: String, val avance: AvanceRecursoApi)

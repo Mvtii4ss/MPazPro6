@@ -49,6 +49,9 @@ import com.example.mpazpro6.pantallas.docente.CrearContenidoNuevo
 import com.example.mpazpro6.pantallas.docente.ConfigurarIntentosNuevo
 import com.example.mpazpro6.pantallas.docente.InformesDocenteNuevo
 import com.example.mpazpro6.pantallas.utp.PantallaGestionContenidos
+import com.example.mpazpro6.pantallas.academico.PantallaAcademica
+import com.example.mpazpro6.pantallas.academico.PantallaUtpAcademica
+import com.example.mpazpro6.pantallas.academico.PantallaInformesAcademicos
 import com.example.mpazpro6.ui.theme.MPazPro6Theme
 import com.example.mpazpro6.viewmodel.AuthViewModel
 
@@ -578,60 +581,17 @@ class MainActivity : ComponentActivity() {
                                 "ESTUDIANTE" -> {
 
                                     composable("estudiante") {
-
-                                        PanelPerfil(
-
-                                            usuario =
-                                                auth.usuario.orEmpty(),
-
-                                            rol = "Estudiante",
-
-                                            acciones = listOf(
-
-                                                AccionPanel(
-                                                    "Matemática",
-                                                    Icons.Filled.Calculate,
-                                                    Color(0xFF183C59),
-                                                    Color(0xFF8AC9FF)
-                                                ) {
-                                                    navController.navigate(
-                                                        "materia/matematica"
-                                                    )
-                                                },
-
-                                                AccionPanel(
-                                                    "Lenguaje",
-                                                    Icons.AutoMirrored.Filled.MenuBook,
-                                                    Color(0xFF392A4D),
-                                                    Color(0xFFD4A7FF)
-                                                ) {
-                                                    navController.navigate(
-                                                        "materia/lenguaje"
-                                                    )
-                                                },
-
-                                                AccionPanel(
-                                                    "Ciencias",
-                                                    Icons.Filled.Science,
-                                                    Color(0xFF1C4338),
-                                                    Color(0xFF85E0B3)
-                                                ) {
-                                                    navController.navigate(
-                                                        "materia/ciencias"
-                                                    )
-                                                },
-
-                                                AccionPanel(
-                                                    "Historia",
-                                                    Icons.Filled.Public,
-                                                    Color(0xFF4A3524),
-                                                    Color(0xFFF7C18C)
-                                                ) {
-                                                    navController.navigate(
-                                                        "materia/historia"
-                                                    )
+                                        PantallaAcademica(
+                                            rol = "ESTUDIANTE",
+                                            usuario = auth.usuario.orEmpty(),
+                                            onResultadoActividad = { asignatura, id ->
+                                                val codigo = codigoMateria(asignatura)
+                                                navController.navigate("resultados") {
+                                                    popUpTo(destinoInicial) { inclusive = false }
                                                 }
-                                            )
+                                                navController.navigate("resultados/$codigo")
+                                                navController.navigate("resultados/$codigo/$id")
+                                            }
                                         )
                                     }
 
@@ -994,50 +954,7 @@ class MainActivity : ComponentActivity() {
                                 "DOCENTE" -> {
 
                                     composable("docente") {
-
-                                        PanelPerfil(
-
-                                            usuario =
-                                                auth.usuario.orEmpty(),
-
-                                            rol = "Docente",
-
-                                            acciones = listOf(
-
-                                                AccionPanel(
-                                                    "Crear contenido",
-                                                    Icons.Filled.Add,
-                                                    Color(0xFF183C59),
-                                                    Color(0xFF8AC9FF)
-                                                ) {
-                                                    navController.navigate(
-                                                        "asignar_contenidos"
-                                                    )
-                                                },
-
-                                                AccionPanel(
-                                                    "Configurar intentos",
-                                                    Icons.Filled.Tune,
-                                                    Color(0xFF392A4D),
-                                                    Color(0xFFD4A7FF)
-                                                ) {
-                                                    navController.navigate(
-                                                        "configurar_intentos"
-                                                    )
-                                                },
-
-                                                AccionPanel(
-                                                    "Pruebas finales",
-                                                    Icons.Filled.Assessment,
-                                                    Color(0xFF1C4338),
-                                                    Color(0xFF85E0B3)
-                                                ) {
-                                                    navController.navigate(
-                                                        "pruebas_docente"
-                                                    )
-                                                }
-                                            )
-                                        )
+                                        PantallaAcademica(rol = "DOCENTE", usuario = auth.usuario.orEmpty())
                                     }
 
                                     // CREACIÓN DE CONTENIDOS
@@ -1079,8 +996,7 @@ class MainActivity : ComponentActivity() {
                                     // INFORMES INTEGRADOS
 
                                     composable("informes") {
-
-                                        InformesDocenteNuevo()
+                                        PantallaInformesAcademicos()
                                     }
                                 }
 
@@ -1089,8 +1005,7 @@ class MainActivity : ComponentActivity() {
                                 "UTP" -> {
 
                                     composable("utp") {
-
-                                        PantallaGestionContenidos()
+                                        PantallaUtpAcademica()
                                     }
                                 }
                             }

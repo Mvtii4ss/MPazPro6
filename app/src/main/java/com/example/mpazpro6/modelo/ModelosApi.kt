@@ -27,7 +27,9 @@ data class ContenidoApi(
     val alternativaC: String,
     val alternativaD: String,
     val estado: String,
-    val maxIntentos: Int
+    val maxIntentos: Int,
+    val unidad: UnidadApi? = null,
+    val fechaCreacion: String? = null
 )
 
 data class NuevoContenido(
@@ -40,7 +42,8 @@ data class NuevoContenido(
     val alternativaB: String,
     val alternativaC: String,
     val alternativaD: String,
-    val respuestaCorrecta: String
+    val respuestaCorrecta: String,
+    val unidadId: Long? = null
 )
 
 data class ConfigurarIntentos(

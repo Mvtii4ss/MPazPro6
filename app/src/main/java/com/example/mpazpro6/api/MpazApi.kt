@@ -4,7 +4,7 @@ import com.example.mpazpro6.modelo.*
 import okhttp3.ResponseBody
 import retrofit2.http.*
 
-interface MpazApi : PruebaFinalApi {
+interface MpazApi : PruebaFinalApi, AcademicoApi {
 
     // AUTENTICACION
 

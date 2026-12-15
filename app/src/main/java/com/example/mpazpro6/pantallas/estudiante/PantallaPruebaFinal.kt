@@ -21,7 +21,8 @@ import retrofit2.HttpException
 @Composable
 fun PantallaPruebaFinal(
     asignatura: String,
-    onVolver: () -> Unit
+    onVolver: () -> Unit,
+    pruebaId: Long? = null
 ) {
     val repo = remember { PruebaFinalRepository() }
     val scope = rememberCoroutineScope()
@@ -76,7 +77,7 @@ fun PantallaPruebaFinal(
     }
 
     fun cargar() = ejecutar {
-        pruebas = repo.listarEstudiante(asignatura)
+        pruebas = repo.listarEstudiante(asignatura).filter { pruebaId == null || it.id == pruebaId }
     }
 
     fun regresarLista() {
@@ -107,7 +108,7 @@ fun PantallaPruebaFinal(
         }
     }
 
-    LaunchedEffect(asignatura) {
+    LaunchedEffect(asignatura, pruebaId) {
         cargar()
     }
 
